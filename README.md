@@ -893,8 +893,9 @@ resources, including separate memory results and base writeback.
 
 The Pipeline panel names its model and timing assumptions. MIPS and Beta use
 teaching pipeline estimates; A32/A64 share an explicitly hypothetical five-stage
-model. ARM2/ARM3 show their recorded execution-clock schedules. Other CPU models
-currently report that pipeline timing is unavailable. Decode-stage branch/jump
+model. ARM2/ARM3 show their recorded execution-clock schedules. Classic AVR and
+Cortex-M0 provide short hardware pipeline estimates with multi-cycle operations
+and control refill costs. Other CPU models currently report that pipeline timing is unavailable. Decode-stage branch/jump
 operands, MIPS delay slots, A32 predicate outcomes and measured ARM refill ticks
 are preserved through history replay. See [pipeline models and limits](docs/pipeline-models.md).
 

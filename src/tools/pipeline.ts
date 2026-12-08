@@ -224,6 +224,7 @@ export class PipelineModel implements ExecutionObserver, Replayable {
 	private pendingDelaySlots = 0
 	private pendingControlBy: number | null = null
 	private branchResolution = 0
+	private branchInstruction: unknown = null
 	private predictions = 0
 	private mispredictions = 0
 	/** Saturating counters, one per branch address. */
@@ -249,9 +250,11 @@ export class PipelineModel implements ExecutionObserver, Replayable {
 	 * Which way each conditional branch went.  The one thing a replay cannot
 	 * work out for itself: the machine's log holds what ran, not what was
 	 * decided, and the instruction after a branch is the handler's when an
-	 * interrupt lands in between.  Recorded only while the tool is watching.
+	 * interrupt lands in between. The signed refill cost records the outcome
+	 * and any architecture-specific refill in one numeric value.
+	 * Recorded only while the tool is watching.
 	 */
-	private readonly branches = new StepLog<boolean>()
+	private readonly branches = new StepLog<number>()
 	private readonly replay = new Replay(this)
 
 	onSeek(to: number) {
@@ -263,7 +266,8 @@ export class PipelineModel implements ExecutionObserver, Replayable {
 		this.apply(address, instruction, instructionCount)
 		const index = this.branches.indexFrom(instructionCount)
 		if (this.branches.countAt(index) === instructionCount) {
-			this.resolveBranch(address, this.branches.valueAt(index)!)
+			const outcome = this.branches.valueAt(index)!
+			this.resolveBranch(address, outcome > 0, Math.abs(outcome) > 1 ? Math.abs(outcome) - 2 : undefined)
 		}
 	}
 
@@ -314,6 +318,7 @@ export class PipelineModel implements ExecutionObserver, Replayable {
 		this.pendingDelaySlots = 0
 		this.pendingControlBy = null
 		this.branchResolution = 0
+		this.branchInstruction = null
 		this.predictions = 0
 		this.mispredictions = 0
 		this.predictor.clear()
@@ -378,6 +383,7 @@ export class PipelineModel implements ExecutionObserver, Replayable {
 		const resultStage = effects.controlResult ? this.model?.resultStages?.[effects.controlResult] ?? 0 : 0
 		const controlStage = Math.max(effects.isBranch ? timing.branchPenalty : timing.jumpPenalty, resultStage)
 		this.branchResolution = controlStage
+		this.branchInstruction = instruction
 		const delaySlot = this.pendingDelaySlots > 0
 		if (delaySlot) this.pendingDelaySlots--
 		const flushed = delaySlot ? 0 : this.pendingFlush
@@ -521,16 +527,19 @@ export class PipelineModel implements ExecutionObserver, Replayable {
 	 * `onInstruction`. The penalty falls on the redirected fetch after any
 	 * executed delay slots.
 	 */
-	onBranch(address: number, taken: boolean) {
+	onBranch(address: number, taken: boolean, target?: number) {
 		if (!this.timing) return
 		// The branch just went through the model, so the outcome belongs to the
 		// instruction behind the count it now stands at.
-		this.branches.record(this.replay.at - 1, taken)
-		this.resolveBranch(address, taken)
+		const cost = target === undefined ? undefined : this.model?.branchCycles?.(this.branchInstruction, address, target)
+		// Sign records the decision. Magnitude 1 uses the current policy on replay;
+		// larger values preserve an architecture-specific refill (including zero).
+		this.branches.record(this.replay.at - 1, (taken ? 1 : -1) * (cost === undefined ? 1 : cost + 2))
+		this.resolveBranch(address, taken, cost)
 	}
 
 	/** One branch outcome through the model, live or replayed. */
-	private resolveBranch(address: number, taken: boolean) {
+	private resolveBranch(address: number, taken: boolean, cost = this.branchResolution) {
 		if (!this.timing) return
 		const penalty = this.branchResolution
 		const row = this.rows[this.rows.length - 1]
@@ -542,7 +551,7 @@ export class PipelineModel implements ExecutionObserver, Replayable {
 		if (this.observedTiming) return
 
 		if (this.model?.prediction === false || this.settings.prediction === 'none') {
-			if (taken) this.redirect(penalty, row?.cycles, row?.durations, row?.index)
+			if (taken) this.redirect(penalty, row?.cycles, row?.durations, row?.index, cost)
 			if (row) row.mispredicted = taken
 			if (stats && taken) stats.mispredictions += 1
 			return
@@ -553,7 +562,7 @@ export class PipelineModel implements ExecutionObserver, Replayable {
 		if (predicted !== taken) {
 			this.mispredictions += 1
 			if (stats) stats.mispredictions += 1
-			this.redirect(penalty, row?.cycles, row?.durations, row?.index)
+			this.redirect(penalty, row?.cycles, row?.durations, row?.index, cost)
 		}
 		if (row) {
 			row.predicted = predicted
@@ -585,13 +594,13 @@ export class PipelineModel implements ExecutionObserver, Replayable {
 	 * which are annulled.  Delay slots are ones the machine runs anyway, so
 	 * they cost nothing.
 	 */
-	private redirect(penalty: number, cycles?: readonly number[], durations?: readonly number[], producer?: number) {
-		const cost = Math.max(0, penalty - (this.delaySlots ? this.timing!.delaySlots : 0))
+	private redirect(penalty: number, cycles?: readonly number[], durations?: readonly number[], producer?: number, refill = penalty) {
+		const cost = Math.max(0, refill - (this.delaySlots ? this.timing!.delaySlots : 0))
 		this.pendingFlush = cost
 		this.pendingControlBy = cost > 0 ? producer ?? null : null
 		this.pendingDelaySlots = this.delaySlots ? this.timing!.delaySlots : 0
 		// Resolution waits until the stage can finish, including operand stalls.
-		if (cycles) this.pendingFetch = Math.max(cycles[penalty] + (durations?.[penalty] ?? 1), cycles[penalty + 1] ?? 0)
+		if (cycles) this.pendingFetch = Math.max(cycles[penalty] + (durations?.[penalty] ?? 1), cycles[penalty + 1] ?? 0) + Math.max(0, refill - penalty)
 		this.controlFlushes += cost
 	}
 

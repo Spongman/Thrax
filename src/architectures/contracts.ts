@@ -455,6 +455,8 @@ export interface PipelineExecutionTiming {
  * naming no option of a list takes its first.
  */
 export interface PipelineModel {
+	/** Taken-branch refill cycles; resolution still waits for the configured stage. */
+	branchCycles?(instruction: unknown, address: number, target: number): number
 	/** Identify the timing assumptions in the shared view. */
 	name?: string
 	description?: string

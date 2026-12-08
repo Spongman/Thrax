@@ -1,3 +1,4 @@
+import { M0_PIPELINE } from './pipeline'
 import { RamInspector } from '../../../core/ramInspector'
 import { REGISTER_IDS, describe } from './instructions'
 import { snapshotEffects } from '../../../core/historyView'
@@ -608,6 +609,7 @@ export class M0Runtime implements Machine {
 			addressing: { instructionBytes: 2, memoryWordBytes: 4 }, delayedBranching: false,
 			history: this.history,
 			instructions: {
+				pipeline: M0_PIPELINE,
 				encodings: ['Thumb16', 'Thumb32'],
 				registerNames: REGISTER_IDS,
 				describe: (value: unknown) => describe(value as Instruction),

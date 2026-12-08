@@ -20,7 +20,7 @@ describe.each(knownArchitectures())('%s pipeline capability', id => {
 				machine.observers.push(model)
 				for (let i = 0; i < 40 && !machine.halted; i++) machine.step()
 				const snapshot = model.snapshot()
-				const supported = ['mips', 'beta'].includes(id) || id === 'armv8' && settings.executionState !== 'cortex-m0'
+				const supported = ['mips', 'beta', 'avr', 'armv8'].includes(id)
 				expect(snapshot.available, context).toBe(supported)
 				if (!supported) {
 					expect(snapshot).toMatchObject({ model: null, instructions: 0, cycles: 0, rows: [] })

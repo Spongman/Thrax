@@ -1,3 +1,4 @@
+import { AVR_PIPELINE } from './pipeline'
 import { describeAvrInstruction, DEPENDENCY_NAMES } from './instructions'
 import { historyCount, historySlice, snapshotEffects } from '../../core/historyView'
 import { capturedHistoryEdit } from '../../core/editTransaction'
@@ -685,6 +686,7 @@ export class AvrRuntime implements Machine {
 			addressing: { instructionBytes: 2, memoryWordBytes: 1 }, delayedBranching: false,
 			history: this.history,
 			instructions: {
+				pipeline: AVR_PIPELINE,
 				encodings: ['AVR'],
 				registerNames: DEPENDENCY_NAMES,
 				describe: (opaque) => describeAvrInstruction(opaque as Instruction),

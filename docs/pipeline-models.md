@@ -12,7 +12,9 @@ rather than invented source rows. Counts begin when the tool starts watching.
 | MIT Beta | 6.004 pipelined Beta: IF, RF, ALU, MEM, WB; RF branch resolution and two load-to-use stalls with full bypass |
 | ARM2 and ARM3 | Recorded fetch/decode/execute schedules from the simulator, including bus timing, multicycle execution, speculative fetch/refill and ARM3 cache effects |
 | AArch32 and AArch64 | Explicitly hypothetical five-stage, single-issue teaching model; no specific Cortex core is selected |
-| Cortex-M0, 6502/65C02/65C816, Z80, AVR, RV32IM/C, 68000/010/020, 6800/6809/68HC11, 8051, PowerPC, Alpha, 8086/8088/80186/80188 (with or without 8087), TMS9900, SPARC V8 and SH-1/SH-2 | No pipeline timing model is currently supplied; the panel says so and shows no unrelated controls or timeline |
+| Classic AVR | Fetch/execute AVRe estimate; native multi-cycle operations, branch refill and one/two-word skips |
+| Cortex-M0 | Fetch/decode/execute estimate; native multi-cycle transfers, control refill, fast multiplier and zero-wait-state memory |
+| 6502/65C02/65C816, Z80, RV32IM/C, 68000/010/020, 6800/6809/68HC11, 8051, PowerPC, Alpha, 8086/8088/80186/80188 (with or without 8087), TMS9900, SPARC V8, SH-1/SH-2 and SC/MP-II / INS8070 | No pipeline timing model is currently supplied; the panel says so and shows no unrelated controls or timeline |
 
 An unavailable view means timing is unimplemented in THRAX. It does not imply
 that a physical processor has no pipeline. In particular, neither an ISA such as
@@ -68,9 +70,39 @@ operations. Its stage view and hazard report read the same schedule. Tests cover
 every selectable CPU/code variant, source-stage occupancy, executed delay slots,
 early branch operands, native slow-memory/cache schedules and history replay.
 
-Validation: all 35 CPU/code/optional-coprocessor configurations are covered by the
-shared capability/replay test. Validation covers 5,783 passing tests (two skipped); lint,
-type checking, production build and `git diff --check` pass. Browser checks cover
-MIPS, Beta, ARM2, ARM3, A32/A64 and transitions to Cortex-M0/TMS9900's unavailable
-view, including model captions and disabled hardware-prediction controls. SPARC
-switching and its unavailable pipeline view were also checked in the browser.
+The capability/replay test covers every selectable CPU/code/optional-coprocessor
+configuration. Architecture tests additionally check independent cycle expectations
+for AVR skip widths, calls/returns, multiply, memory and stack traffic, and Cortex-M0
+ALU chains, loads, branches, register lists, special-register and barrier operations.
+
+## Short hardware pipeline estimates
+
+Classic AVR follows Microchip's [AVRe instruction timing tables](https://ww1.microchip.com/downloads/en/DeviceDoc/AVR-Instruction-Set-Manual-DS40002198A.pdf)
+and [fetch/execute overview](https://developerhelp.microchip.com/xwiki/bin/view/products/mcu-mpu/8-bit-avr/structure/instruction-timing/).
+The execute stage includes register read and write back; adjacent ALU dependencies
+do not introduce stalls. Memory, multiply and stack operations hold execute. Calls,
+returns and jumps split their documented cost between execute and one refill cycle.
+A taken skip discards one or two instruction words, according to the observed target.
+The derived refill cost is packed with the decision in the active tool's existing
+branch log for exact replay of the estimate,
+including when its settings change. The model assumes a two-byte return address,
+zero wait states and no interrupt or peripheral timing.
+
+Cortex-M0 follows [ARM DDI 0432C, table 3-1](https://documentation-service.arm.com/static/5e8e294afd977155116a6a5b).
+Loads/stores hold execute for two cycles; register-list transfers scale with the
+number of registers. Taken branches refill for two cycles, BL adds an execution
+cycle, and POP including PC adds the documented return overhead. Special-register
+and barrier operations take four cycles. The multiplier uses the single-cycle
+hardware option, rather than the alternative 32-cycle implementation. This estimate
+excludes bus contention/wait states, exception/debug entry and time spent asleep.
+Neither short hardware model offers a hypothetical branch predictor or alternate
+bypass settings. They share the same timeline, scheduling, counters and history
+controller as the existing models; their timing tables remain in their CPU directories.
+
+SH-1/SH-2 need a separate treatment of mixed delayed/non-delayed transfers and
+independent multiply/MAC resource occupancy before a hardware timing model is
+credible. The 8086 family similarly needs a bus/prefetch-queue model. RISC-V,
+SPARC, PowerPC and Alpha profiles select an ISA rather than a specific physical
+core; pipeline depth and execution-unit timing cannot be inferred from that alone.
+These profiles continue to report unavailable timing rather than borrowing an
+unrelated five-stage model.
