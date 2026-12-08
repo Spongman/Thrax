@@ -8,7 +8,7 @@ import FilterInput from './FilterInput'
 import { useHover, useHovered } from '../store/hover'
 import { dataRuns, runAt, valueOf } from './symbolValue'
 import { useTHRAXStore } from '../store/thraxStore'
-import { isFlagSet, useStoredState } from '../hooks/useStoredState'
+import { isFlagSet, isOneOf, useStoredState } from '../hooks/useStoredState'
 import { nextToggles } from './toggleGroup'
 
 /** The columns beside the name, each of which can be turned off. */
@@ -97,7 +97,7 @@ interface SymbolTableViewProps {
 }
 
 function SymbolTableView({ symbols, onSelectAddress, hoveredAddress = null, hoveredSymbol = null, onHover, data, memory, sourceOf, onSelectSource }: SymbolTableViewProps) {
-	const [sort, setSort] = React.useState<SymbolSort>('name')
+	const [sort, setSort] = useStoredState<SymbolSort>('symbols.sort', 'name', isOneOf(['name', 'address']))
 	const [filter, setFilter] = React.useState('')
 	const [columns, setColumns] = useStoredState('symbols.columns', ALL_COLUMNS, isFlagSet(COLUMNS))
 

@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { DataDeclaration as DataEntry, SymbolTables } from '../../architectures/contracts'
 import { WordMemory } from '../../architectures/mips/machine'
 import SymbolTableView, { symbolSite, type SymbolRow } from '../SymbolTableView'
 import { activateArchitecture } from '../../architectures/registry'
+
+afterEach(() => vi.unstubAllGlobals())
 
 /**
  * How a row is laid out and coloured: the address leads, the name reads as the
@@ -106,5 +108,30 @@ describe('a name in the symbol table', () => {
 		expect(markup).not.toContain('in the editor')
 		// Both halves still click: an address is somewhere even with no line.
 		expect(markup.match(/symbol-link/g)).toHaveLength(4)
+	})
+})
+
+describe('remembered symbol settings', () => {
+	it('restores sorting and field visibility from shared workspace settings', () => {
+		const saved = new Map([
+			['thrax-web.settings.symbols.sort', JSON.stringify('address')],
+			['thrax-web.settings.symbols.columns', JSON.stringify({ address: false, type: false, value: true })],
+		])
+		vi.stubGlobal('window', { localStorage: { getItem: (key: string) => saved.get(key) ?? null } })
+		const html = renderToStaticMarkup(<SymbolTableView symbols={{ globals: new Map([['first', 4], ['last', 0]]), locals: new Map() }} data={data} />)
+		expect(html).toContain('class="toggle-button active" title="Sort by address"')
+		expect(html.indexOf('last<span')).toBeLessThan(html.indexOf('first<span'))
+		expect(html).not.toContain('class="symbol-address"')
+		expect(html).not.toContain('class="symbol-type"')
+		expect(html).toContain('class="symbol-value"')
+	})
+
+	it('falls back to valid defaults for invalid stored settings', () => {
+		vi.stubGlobal('window', { localStorage: { getItem: () => JSON.stringify('invalid') } })
+		const html = renderToStaticMarkup(<SymbolTableView symbols={symbols} data={data} />)
+		expect(html).toContain('class="toggle-button active" title="Sort by name"')
+		expect(html).toContain('class="symbol-address"')
+		expect(html).toContain('class="symbol-type"')
+		expect(html).toContain('class="symbol-value"')
 	})
 })
