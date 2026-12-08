@@ -20,6 +20,7 @@ import { manifest as shManifest } from './sh/manifest'
 import { manifest as pdp11Manifest } from './pdp11/manifest'
 import { manifest as vaxManifest } from './vax/manifest'
 import { manifest as s360Manifest } from './s360/manifest'
+import { manifest as scmpManifest } from './scmp/manifest'
 import type { TargetSettings } from '../core/settings'
 
 export type TargetSettingsSelector = (definition: ArchitectureDefinition<unknown>) => TargetSettings
@@ -69,6 +70,7 @@ const loaders: Record<string, Loader<ArchitectureServices>> = {
 	pdp11: () => import('./pdp11'),
 	vax: () => import('./vax'),
 	s360: () => import('./s360'),
+	scmp: () => import('./scmp'),
 }
 
 const manifests: Readonly<Record<string, ArchitectureManifest>> = {
@@ -91,6 +93,7 @@ const manifests: Readonly<Record<string, ArchitectureManifest>> = {
 	pdp11: pdp11Manifest,
 	vax: vaxManifest,
 	s360: s360Manifest,
+	scmp: scmpManifest,
 }
 
 /** Ids of every architecture the catalog can load. */

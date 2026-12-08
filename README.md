@@ -1,6 +1,6 @@
 # THRAX - Teaching Harness for Runtime Assembly eXecution
 
-A son of MARS (but in a different language). A modern, interactive web-based assembly workbench, built with React, Monaco Editor, and execution engines implemented in TypeScript. It runs sixteen CPU families in a shared workspace, including MIPS under MARS rules and the MIT Beta under BSim rules.
+A son of MARS (but in a different language). A modern, interactive web-based assembly workbench, built with React, Monaco Editor, and execution engines implemented in TypeScript. It runs twenty CPU families in a shared workspace, including MIPS under MARS rules and the MIT Beta under BSim rules.
 
 ![THRAX](https://img.shields.io/badge/THRAX-Web%20Edition-blue)
 ![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6)
@@ -12,7 +12,7 @@ A son of MARS (but in a different language). A modern, interactive web-based ass
 ## 🚀 Features
 
 ### Core Functionality
-- ✅ **Sixteen Architecture Families**: MIPS (MARS), the MIT Beta (BSim), MOS 6502 / WDC 65C02 / WDC 65C816, Zilog Z80, ARM (AArch64, AArch32, Cortex-M0 Thumb, ARM2 and ARM3), AVR, RISC-V (RV32IM / RV32IMC), Motorola 68k (68000 / 68010 / 68020), Motorola 6800 / 6809 / 68HC11, Intel 8051, PowerPC, DEC Alpha, Intel 8086, TMS9900, SPARC V8 and SuperH (SH-1 / SH-2), chosen in Settings; each loads only when selected, and the files, line breakpoints and layout carry across
+- ✅ **Twenty Architecture Families**: MIPS (MARS), the MIT Beta (BSim), MOS 6502 / WDC 65C02 / WDC 65C816, Zilog Z80, ARM (AArch64, AArch32, Cortex-M0 Thumb, ARM2 and ARM3), AVR, RISC-V (RV32IM / RV32IMC), Motorola 68k (68000 / 68010 / 68020), Motorola 6800 / 6809 / 68HC11, Intel 8051, PowerPC, DEC Alpha, Intel 8086, TMS9900, SPARC V8, SuperH (SH-1 / SH-2), DEC PDP-11, DEC VAX, IBM System/360 / System/370 and National Semiconductor SC/MP (INS8060 / INS8070), chosen in Settings; each loads only when selected, and the files, line breakpoints and layout carry across
 - ✅ **Complete MIPS Assembler**: Lexer → Parser → Machine Code Generator, with errors reported on the line that earned them
 - ✅ **Full MIPS Simulator**: The whole MARS instruction table, coprocessors 0 and 1, delayed branching, and device interrupts
 - ✅ **Monaco Editor**: Syntax highlighting, completion offering every instruction with its docs, and consistent source/disassembly instruction hovers with syntax, descriptions and a corner manual-link button
@@ -629,6 +629,25 @@ instructions, interruption handlers, storage protection and DAT are not
 implemented. See the [System/360 and System/370 notes](src/architectures/s360/README.md)
 for feature availability, assembler syntax and program-interruption behavior.
 
+### National Semiconductor SC/MP
+
+SC/MP defaults to **SC/MP-II / INS8060**, with the original **PMOS SC/MP
+(ISP-8A/500)** sharing its instruction engine and compatible examples.
+**INS8070 / SC/MP-3** is the later,
+incompatible 70-Series instruction set; the two names identify one variant.
+All three have 64 KiB of byte-addressed memory. Original SC/MP and INS8060 preserve page-local 12-bit
+address arithmetic, E displacement substitution and XPPC linkage. INS8070 adds
+full 16-bit address arithmetic, EA/T word operations, hardware stack calls,
+multiply/divide and character search.
+
+The family uses the shared assembler frontend, debugger, typed history store
+and tools, with separate text-file example ports for both ISAs. The examples
+include recursive Ackermann and native Q8 Mandelbrot with the common 16-iteration
+limit and palette. A small memory-mapped workbench monitor supplies console I/O
+and stopping; hardware interrupts, bus arbitration, board peripherals and cycle
+or pipeline timing are not modeled. See the [SC/MP notes](src/architectures/scmp/README.md)
+for syntax, monitor addresses, PC conventions and arithmetic limitations.
+
 ### Shared debugger and tools
 
 All CPU families use the common register, memory, call-stack, history, console,
@@ -669,6 +688,7 @@ support for an ISA does not imply a complete board or every optional extension.
 | TI | TMS9900 | — |
 | SPARC | SPARC V8 with single/double FPU | — |
 | SuperH | SH-2 | SH-1 |
+| National Semiconductor SC/MP | SC/MP-II / INS8060 | Original PMOS SC/MP (ISP-8A/500), INS8070 / SC/MP-3 |
 | DEC VAX | VAX-11/780 | MicroVAX II with or without the 78132 FPU |
 | DEC PDP-11 | PDP-11/40 | PDP-11/20; 11/40 with KE11-F FIS; 11/45 and 11/70 or LSI-11/23, each with or without FP11 |
 | IBM System/360 | Model 50/65 (decimal and floating point) | Model 30 with optional decimal and floating-point features; System/370 |

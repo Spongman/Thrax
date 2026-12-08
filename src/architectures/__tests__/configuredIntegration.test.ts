@@ -6,7 +6,7 @@ import { architectureVariants } from './helpers'
 import { createToolRegistry } from '../../tools/registry'
 import { codeRowOf } from '../../core/sourceIndex'
 
-const families = ['m6800', 'i8051', 'powerpc', 'alpha', 'i8086', 'tms9900', 'sparc', 'sh', 'vax', 'pdp11', 's360']
+const families = ['m6800', 'i8051', 'powerpc', 'alpha', 'i8086', 'tms9900', 'sparc', 'sh', 'vax', 'pdp11', 's360', 'scmp']
 
 function editorFixture() {
 	const disposals: ReturnType<typeof vi.fn>[] = []
