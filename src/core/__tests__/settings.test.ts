@@ -53,6 +53,7 @@ describe('SETTINGS_VALIDATORS', () => {
 	})
 
 	it('rejects an out-of-range or wrong-typed backstepLimit', () => {
+		expect(MAX_BACKSTEP_LIMIT).toBe(20_000_000)
 		expect(SETTINGS_VALIDATORS.backstepLimit(2000)).toBe(true)
 		expect(SETTINGS_VALIDATORS.backstepLimit(1)).toBe(true)
 		expect(SETTINGS_VALIDATORS.backstepLimit(MAX_BACKSTEP_LIMIT)).toBe(true)

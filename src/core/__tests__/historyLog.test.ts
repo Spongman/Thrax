@@ -75,6 +75,9 @@ function verify(log: HistoryLog, index: number) {
 describe('the shared history engine on a synthetic schema', () => {
 	it('allocates the base bookkeeping and exactly the declared columns', () => {
 		const log = new HistoryLog(layout, CAPACITY)
+		log.limit = 20_000_000
+		expect(log.byteLimit).toBe(2 * 1024 * 1024 * 1024)
+		expect(log.allocatedBufferBytes).toBe(0)
 		record(log, 1, 1)
 		const entry = log.entries.block(0).buffers
 		expect(Object.keys(entry.columns)).toEqual([...HISTORY_ENTRY_BASE.map(column => column.name), 'mode', 'vector', 'weight'])

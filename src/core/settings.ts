@@ -58,13 +58,12 @@ export interface ThraxSettings {
 }
 
 /**
- * How far back a run can be stepped, by default and at most.  The maximum is
- * the same as the instruction count a run pauses at, so the history can cover
- * one uninterrupted run and no more; past that the memory is the user's to
- * spend, and a bound keeps a mistyped number from taking the tab with it.
+ * Default and maximum instruction targets for retained history. Storage grows
+ * with recorded entries, subject to the history memory budget, rather than
+ * allocating the entire requested capacity when the machine is created.
  */
 export const DEFAULT_BACKSTEP_LIMIT = 1_000_000
-export const MAX_BACKSTEP_LIMIT = 1_000_000
+export const MAX_BACKSTEP_LIMIT = 20_000_000
 
 export const DEFAULT_SETTINGS: ThraxSettings = {
 	assembleAll: false,

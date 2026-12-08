@@ -26,7 +26,7 @@ import { HistoryRecords } from './historyRecords'
 import type { HistoryRetention } from '../architectures/contracts'
 
 /** Typed bytes a log may hold unless its owner chooses otherwise. */
-export const DEFAULT_HISTORY_BYTES = 256 * 1024 * 1024
+export const DEFAULT_HISTORY_BYTES = 2 * 1024 * 1024 * 1024
 
 export class HistoryLog {
 	readonly entries: HistoryRecords
