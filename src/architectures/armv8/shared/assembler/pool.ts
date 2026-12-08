@@ -46,7 +46,7 @@ export class LiteralPool {
 
 	/** Aligns, notes the address, and lays the words out. */
 	statements(at: Position): Statement[] {
-		const provenance: Provenance = { kind: 'data', source: location(at), expansion: [] }
+		const provenance: Provenance = { kind: 'data', elementBytes: 4, source: location(at), expansion: [] }
 		const entries = () => this.entries
 		const words: FragmentStatement = {
 			kind: Fragment,

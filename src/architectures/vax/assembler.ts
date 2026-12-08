@@ -275,7 +275,7 @@ export function assembleVax(sources: AssemblySources): VaxAssembly {
 				const length = pieces.reduce((total, piece) => total + (typeof piece === 'string' ? encoder.encode(piece).length : 1), 0)
 				if (name === '.ascic' && length > 255) throw new AssemblyError('.ASCIC strings hold at most 255 bytes', at)
 				const size = length + (name === '.ascii' ? 0 : 1)
-				thunks.push(() => ({ kind: S.Fragment, size, provenance: 'data', at, encode: context => {
+				thunks.push(() => ({ kind: S.Fragment, size, provenance: 'data', directive: name, at, encode: context => {
 					const bytes = pieces.flatMap(piece => typeof piece === 'string' ? [...encoder.encode(piece)] : [value(context, piece.expression, at, true)! & 255])
 					return name === '.ascic' ? [length, ...bytes] : name === '.asciz' ? [...bytes, 0] : bytes
 				} }))
@@ -308,7 +308,7 @@ export function assembleVax(sources: AssemblySources): VaxAssembly {
 				const symbol = define(args[0]), mask = args[1] ?? '0'
 				entries.add(symbol.toLowerCase())
 				thunks.push(() => ({ kind: S.Label, name: canonical.get(symbol.toLowerCase())!, at }))
-				thunks.push(() => ({ kind: S.Fragment, size: 2, provenance: 'data', at, encode: context => {
+				thunks.push(() => ({ kind: S.Fragment, size: 2, elementBytes: 2, provenance: 'data', at, encode: context => {
 					const bits = value(context, mask, at, true)!
 					if (bits & ~0xcfff) throw new AssemblyError('An entry mask saves R0-R11 and sets IV (bit 14) or DV (bit 15)', at)
 					return [bits & 255, bits >> 8 & 255]
@@ -323,7 +323,7 @@ export function assembleVax(sources: AssemblySources): VaxAssembly {
 			}
 			if (name in BLOCK_DIRECTIVES) {
 				const unit = BLOCK_DIRECTIVES[name], count = args[0] ?? '1'
-				thunks.push(() => ({ kind: S.Fragment, size: context => unit * value(context, count, at, true)!, provenance: 'data', at, encode: (_context, size) => {
+				thunks.push(() => ({ kind: S.Fragment, size: context => unit * value(context, count, at, true)!, elementBytes: unit, provenance: 'data', at, encode: (_context, size) => {
 					if (size < 0 || size > MEMORY_BYTES) throw new AssemblyError('Reservation exceeds memory', at)
 					return new Uint8Array(size)
 				} }))
@@ -337,7 +337,7 @@ export function assembleVax(sources: AssemblySources): VaxAssembly {
 			}
 			if (name === '.quad' || name === '.octa') {
 				const size = name === '.quad' ? 8 : 16
-				for (const arg of args) thunks.push(() => ({ kind: S.Fragment, size, provenance: 'data', at, encode: context => [...Array.from({ length: size }, (_, i) => Number(BigInt.asUintN(size * 8, BigInt(value(context, arg, at, true)!)) >> BigInt(8 * i) & 255n))] }))
+				for (const arg of args) thunks.push(() => ({ kind: S.Fragment, size, elementBytes: size, provenance: 'data', at, encode: context => [...Array.from({ length: size }, (_, i) => Number(BigInt.asUintN(size * 8, BigInt(value(context, arg, at, true)!)) >> BigInt(8 * i) & 255n))] }))
 				return
 			}
 			if (name in FLOAT_DIRECTIVES) {
@@ -346,7 +346,7 @@ export function assembleVax(sources: AssemblySources): VaxAssembly {
 					const packed = FLOAT_TEXT.test(arg.trim()) || /^[+-]?\d+$/.test(arg.trim()) ? decimalToDec(arg.trim(), format) : null
 					if (!packed || packed.overflow) throw new AssemblyError(`${arg} is not a representable floating constant`, at)
 					const bytes = Uint8Array.from({ length: format.bytes }, (_, i) => Number(packed.image >> BigInt(8 * i) & 255n))
-					thunks.push(() => ({ kind: S.Bytes, bytes, at }))
+					thunks.push(() => ({ kind: S.Bytes, bytes, elementBytes: format.bytes, directive: `.${['f', 'd', 'g', 'h'][FLOAT_DIRECTIVES[name] - F]}_floating`, at }))
 				}
 				return
 			}

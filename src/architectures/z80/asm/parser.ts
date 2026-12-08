@@ -296,6 +296,8 @@ class Parser {
 			this.statements.push({
 				kind: Fragment,
 				size,
+				elementBytes: width,
+				directive: items.every(Array.isArray) ? '.ascii' : word,
 				encode: (context) => {
 					const bytes: number[] = []
 					for (const item of items) {
@@ -331,6 +333,7 @@ class Parser {
 		this.statements.push({
 			kind: Fragment,
 			size: known,
+			directive: '.space',
 			encode: (context) => {
 				const value = fill ? context.value(fill, true)! : 0
 				if (!Number.isInteger(value) || value < -128 || value > 255) throw new AssemblyError(`Fill ${value} does not fit in a byte`, position)

@@ -35,11 +35,11 @@ export type Statement =
 	| LabelStatement
 	| { kind: 1; name: string; value: Expr; at: Position }
 	| { kind: 2; value: Expr; at: Position }
-	| { kind: 3; value: Expr; size: number; at: Position }
+	| { kind: 3; value: Expr; size: number; directive?: string; at: Position }
 	| { kind: 4; name: string; args: readonly Expr[]; at: Position }
 	| { kind: 5; macro: MacroDefinition<Statement>; at: Position }
 	| AlignStatement
-	| { kind: 7; bytes: Uint8Array; at: Position }
+	| { kind: 7; bytes: Uint8Array; elementBytes?: number; directive?: string; at: Position }
 	| { kind: 8; run(context: HookContext): void; at: Position }
 	| { kind: 9; section: number; at: Position }
 	| { kind: 10; scope: string | null; at: Position }
@@ -66,6 +66,9 @@ export interface AlignStatement {
 }
 
 export interface FragmentStatement {
+	directive?: string
+	/** Width of one data value when a fragment encodes typed values. */
+	elementBytes?: number
 	kind: 11
 	/**
 	 * Bytes it takes, or how to choose them from what layout knows, as a
@@ -263,7 +266,7 @@ class Engine implements EvaluationScope, HookContext {
 			case Label: return this.label(statement)
 			case Assign: return this.scope.assign(statement.name, this.value(statement.value, this.emitting))
 			case Origin: return this.origin(this.value(statement.value, true)!, statement.at)
-			case Emit: return this.emit(statement.value, statement.size, statement.at)
+			case Emit: return this.emit(statement.value, statement.size, statement.at, statement.directive)
 			case Invoke: return this.invoke(statement.name, statement.args, statement.at)
 			case Define:
 				if (!this.emitting) this.macros.define(statement.macro)
@@ -271,7 +274,7 @@ class Engine implements EvaluationScope, HookContext {
 			case Align: return this.align(statement)
 			case Bytes:
 				this.reserve(statement.bytes.length, statement.at)
-				for (const byte of statement.bytes) this.write(byte, this.provenance())
+				for (const byte of statement.bytes) this.write(byte, this.provenance(statement.elementBytes ?? 1, statement.directive))
 				return
 			case Hook: return statement.run(this)
 			case Section:
@@ -351,9 +354,11 @@ class Engine implements EvaluationScope, HookContext {
 			this.dot += size
 			return
 		}
-		const provenance = typeof statement.provenance === 'string'
+		let provenance = typeof statement.provenance === 'string'
 			? this.instruction ?? { kind: statement.provenance, source: this.source, expansion: this.frames.slice() }
 			: statement.provenance
+		if (provenance?.kind === 'data' && statement.elementBytes !== undefined) provenance = { ...provenance, elementBytes: statement.elementBytes }
+		if (provenance?.kind === 'data' && statement.directive !== undefined) provenance = { ...provenance, directive: statement.directive }
 		let bytes: ArrayLike<number>
 		try {
 			bytes = statement.encode(this, size)
@@ -389,14 +394,14 @@ class Engine implements EvaluationScope, HookContext {
 		this.dot = address
 	}
 
-	private emit(expr: Expr, size: number, at: Position) {
+	private emit(expr: Expr, size: number, at: Position, directive?: string) {
 		this.reserve(size, at)
 		if (!this.emitting) {
 			this.dot += size
 			return
 		}
 		const value = this.config.checkValue(this.value(expr, true)!, size, at)
-		const provenance = this.provenance()
+		const provenance = this.provenance(size, directive)
 		for (let index = 0; index < size; index++) {
 			const shift = 8 * (this.config.littleEndian ? index : size - 1 - index)
 			this.write(Math.floor(value / 2 ** shift), provenance)
@@ -433,8 +438,12 @@ class Engine implements EvaluationScope, HookContext {
 		}
 	}
 
-	private provenance(): Provenance {
-		return this.instruction ?? (this.data ??= { kind: 'data', source: this.source, expansion: this.frames.slice() })
+	private provenance(elementBytes?: number, directive?: string): Provenance {
+		if (this.instruction) return this.instruction
+		if (!this.data || this.data.elementBytes !== elementBytes || this.data.directive !== directive) {
+			this.data = { kind: 'data', source: this.source, expansion: this.frames.slice(), ...(elementBytes === undefined ? {} : { elementBytes }), ...(directive === undefined ? {} : { directive }) }
+		}
+		return this.data
 	}
 
 	private reserve(size: number, at: Position) {

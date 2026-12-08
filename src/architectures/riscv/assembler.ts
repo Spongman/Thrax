@@ -345,13 +345,13 @@ export function assembleRiscv(sources: AssemblySources, compressed = false, flen
 			if (['.ascii', '.asciz', '.string'].includes(op)) {
 				const bytes = quotedBytes(args, op !== '.ascii')
 				reserve(bytes.length)
-				statements.push({ kind: K.Bytes, bytes, at })
+				statements.push({ kind: K.Bytes, bytes, directive: op, at })
 				return
 			}
 			if (op === '.space' || op === '.zero') {
 				const bytes = reservationBytes(Number(args[0]), 1, MEMORY_BYTES, 'Invalid space size')
 				reserve(bytes.length)
-				statements.push({ kind: K.Bytes, bytes, at })
+				statements.push({ kind: K.Bytes, bytes, directive: op, at })
 				return
 			}
 			if (op === '.float' || op === '.double') {
@@ -366,7 +366,7 @@ export function assembleRiscv(sources: AssemblySources, compressed = false, flen
 					else view.setFloat64(i * 8, value, true)
 				})
 				reserve(bytes.length)
-				statements.push({ kind: K.Bytes, bytes, at })
+				statements.push({ kind: K.Bytes, bytes, elementBytes: width, directive: op, at })
 				return
 			}
 			const size = ({ '.byte': 1, '.half': 2, '.2byte': 2, '.word': 4, '.4byte': 4 } as Record<string, number>)[op]

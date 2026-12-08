@@ -276,7 +276,7 @@ class Parser {
 					cursor.next()
 					const bytes = Array.from(token.string!, (character) => character.charCodeAt(0) & 0xFF)
 					if (name !== '.ascii') bytes.push(0)
-					this.out.push({ kind: Bytes, bytes: Uint8Array.from(bytes), at: positionOf(token) })
+					this.out.push({ kind: Bytes, bytes: Uint8Array.from(bytes), directive: name, at: positionOf(token) })
 				} while (cursor.accept(','))
 				return this.end(cursor)
 			}
@@ -340,7 +340,7 @@ class Parser {
 				const size = name === '.double' ? 8 : 4
 				do {
 					const { value, at: valueAt } = floatLiteral(cursor)
-					this.out.push({ kind: Bytes, bytes: Uint8Array.from(floatBytes(value, size)), at: valueAt })
+					this.out.push({ kind: Bytes, bytes: Uint8Array.from(floatBytes(value, size)), elementBytes: size, directive: size === 8 ? '.double' : '.float', at: valueAt })
 				} while (cursor.accept(','))
 				return this.end(cursor)
 			}
@@ -488,7 +488,7 @@ class Parser {
 			const token = cursor.peek()
 			if (strings && token.kind === StringToken) {
 				cursor.next()
-				this.out.push({ kind: Bytes, bytes: Uint8Array.from(token.string!, (character) => character.charCodeAt(0) & 0xFF), at: positionOf(token) })
+				this.out.push({ kind: Bytes, bytes: Uint8Array.from(token.string!, (character) => character.charCodeAt(0) & 0xFF), directive: '.ascii', at: positionOf(token) })
 				continue
 			}
 			const at = positionOf(token)

@@ -380,13 +380,13 @@ export function assembleM0(sources: AssemblySources, memoryBytes: number): M0Pro
 				})
 				const b = new TextEncoder().encode(strings.map((s) => s + (name === '.ascii' ? '' : '\0')).join(''))
 				reserve(b.length)
-				statements.push({ kind: K.Bytes, bytes: b, at })
+				statements.push({ kind: K.Bytes, bytes: b, directive: name, at })
 				continue
 			}
 			if (name === '.space' || name === '.zero') {
 				const n = range(Number(args[0]), 0, memoryBytes)
 				reserve(n)
-				statements.push({ kind: K.Bytes, bytes: new Uint8Array(n), at })
+				statements.push({ kind: K.Bytes, bytes: new Uint8Array(n), directive: '.space', at })
 				continue
 			}
 			const dataSize = (

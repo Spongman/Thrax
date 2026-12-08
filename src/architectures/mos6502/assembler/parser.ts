@@ -209,9 +209,9 @@ class Parser {
 					const next = cursor.peek()
 					if (next.kind === StringToken && size === 1) {
 						cursor.next()
-						out.push({ kind: Bytes, bytes: this.encode(next.string!, positionOf(next)), at })
+						out.push({ kind: Bytes, bytes: this.encode(next.string!, positionOf(next)), directive: '.ascii', at })
 					} else {
-						out.push({ kind: Emit, value: this.expression(`${token.text} expects values`), size, at })
+						out.push({ kind: Emit, value: this.expression(`${token.text} expects values`), size, directive: `.${name}`, at })
 					}
 				} while (cursor.accept(','))
 				return
@@ -222,14 +222,14 @@ class Parser {
 				do parts.push(...this.encode(this.string(`${token.text} expects a string`), at))
 				while (cursor.accept(','))
 				if (name === 'asciiz') parts.push(0)
-				out.push({ kind: Bytes, bytes: Uint8Array.from(parts), at })
+				out.push({ kind: Bytes, bytes: Uint8Array.from(parts), directive: `.${name}`, at })
 				return
 			}
 			case 'res': {
 				const count = this.expression(`${token.text} expects a byte count`)
 				const fill = cursor.accept(',') ? this.expression(`${token.text} expects a fill byte after the comma`) : null
 				out.push({
-					kind: Fragment, at, provenance: 'data',
+					kind: Fragment, at, provenance: 'data', directive: '.res',
 					size: (context) => {
 						const value = context.value(count, true)!
 						if (!Number.isInteger(value) || value < 0 || value > 0x10000) throw new AssemblyError(`${token.text} cannot reserve ${value} bytes`, at)

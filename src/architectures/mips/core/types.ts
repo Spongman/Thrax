@@ -54,6 +54,8 @@ export interface LabelRef { name: string; unit: string }
 export interface DataEntry {
 	address: number
 	bytes: Array<number | DataValue>
+	byteLength?: number
+	elementBytes?: number
 	/** The directive that wrote these bytes, such as `.word` or `.float`. */
 	directive?: string
 	/** Line and file of the directive, for the editor's gutter. */

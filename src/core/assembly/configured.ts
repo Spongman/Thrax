@@ -67,7 +67,7 @@ export function assembleConfigured(sources: AssemblySources, config: CpuConfigur
 				return
 			}
 			if (['.ascii', '.asciz', '.asciiz', '.string', 'text'].includes(name)) {
-				statements.push({ kind: S.Bytes, bytes: quotedBytes(args, name !== '.ascii' && name !== 'text'), at })
+				statements.push({ kind: S.Bytes, bytes: quotedBytes(args, name !== '.ascii' && name !== 'text'), directive: name, at })
 				return
 			}
 			if (name === '.align') {
@@ -77,15 +77,15 @@ export function assembleConfigured(sources: AssemblySources, config: CpuConfigur
 			}
 			if (['.space', '.skip', '.res', 'rmb', 'ds', '.ds', 'bss'].includes(name)) {
 				if (args.length !== 1) throw new AssemblyError('Reservation needs one byte count', at)
-				statements.push({ kind: S.Fragment, size: ctx => ctx.value(expression(args[0], at), true)!, encode: (_ctx, size) => reservationBytes(size, 1, config.memoryBytes, 'Reservation exceeds RAM'), provenance: 'data', at })
+				statements.push({ kind: S.Fragment, size: ctx => ctx.value(expression(args[0], at), true)!, encode: (_ctx, size) => reservationBytes(size, 1, config.memoryBytes, 'Reservation exceeds RAM'), provenance: 'data', directive: name, at })
 				return
 			}
 			const size = config.directiveWidths?.[name] ?? (['.byte', 'byte', 'db', 'fcb'].includes(name) ? 1 : ['.word', 'word', 'dw', 'fdb', 'data'].includes(name) ? 2 : ['.long', '.dword', 'dd'].includes(name) ? 4 : 0)
 			if (size) {
 				if (!args.length) throw new AssemblyError('Data directive needs values', at)
 				for (const arg of args) {
-					if (size === 1 && arg.startsWith('"')) statements.push({ kind: S.Bytes, bytes: quotedBytes([arg], false), at })
-					else statements.push({ kind: S.Emit, size, value: expression(arg, at), at })
+					if (size === 1 && arg.startsWith('"')) statements.push({ kind: S.Bytes, bytes: quotedBytes([arg], false), directive: name, at })
+					else statements.push({ kind: S.Emit, size, value: expression(arg, at), directive: name, at })
 				}
 				return
 			}
@@ -95,7 +95,7 @@ export function assembleConfigured(sources: AssemblySources, config: CpuConfigur
 					const value = BigInt(arg.replace(/^\$/, '0x'))
 					if (value < -(1n << 63n) || value >= 1n << 64n) throw new AssemblyError('Quad value exceeds 64 bits', at)
 					const bits = BigInt.asUintN(64, value)
-					statements.push({ kind: S.Bytes, bytes: Uint8Array.from({ length: 8 }, (_, i) => Number(bits >> BigInt(8 * (config.littleEndian ? i : 7 - i)) & 255n)), at })
+					statements.push({ kind: S.Bytes, bytes: Uint8Array.from({ length: 8 }, (_, i) => Number(bits >> BigInt(8 * (config.littleEndian ? i : 7 - i)) & 255n)), elementBytes: 8, directive: name, at })
 				}
 				return
 			}

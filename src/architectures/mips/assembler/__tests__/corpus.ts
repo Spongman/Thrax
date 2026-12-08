@@ -60,7 +60,8 @@ export function snapshot(item: CorpusCase, assemble: Assemble): string {
 		locals: entriesOf(program.symbols.locals).map(([unit, table]) => [unit, entriesOf(table)]),
 		globals: entriesOf(program.symbols.globals),
 		symbolSites: entriesOf(program.symbolSites).map(([unit, sites]) => [unit, entriesOf(sites)]),
-		data: program.data,
+		// Inspection metadata added after this corpus has its own contract tests.
+		data: program.data.map(({ elementBytes: _elementBytes, byteLength: _byteLength, ...entry }) => entry),
 		sourceIndex: {
 			entryFile: index.entryFile,
 			files: [...index.files()].map((file) => [file, [...index.lines(file)]]),

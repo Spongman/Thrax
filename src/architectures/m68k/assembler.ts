@@ -89,7 +89,7 @@ export function assembleM68k(sources: AssemblySources, model: CpuModel, coproces
 			if (['.ascii', '.asciz', '.string'].includes(operation)) {
 				const bytes = quotedBytes(args, operation !== '.ascii')
 				reserve(bytes.length)
-				statements.push({ kind: K.Bytes, bytes, at })
+				statements.push({ kind: K.Bytes, bytes, directive: operation, at })
 				return
 			}
 			const ds = /^(?:ds|dcb)\.(b|w|l)$/.exec(operation)
@@ -100,14 +100,14 @@ export function assembleM68k(sources: AssemblySources, model: CpuModel, coproces
 				if (args.length > 1) throw new Error('Reservation requires a bounded literal count')
 				const data = reservationBytes(count, size, MEMORY_BYTES, 'Reservation requires a bounded literal count')
 				reserve(bytes)
-				statements.push({ kind: K.Bytes, bytes: data, at })
+				statements.push({ kind: K.Bytes, bytes: data, elementBytes: size, directive: '.space', at })
 				return
 			}
 			const real = /^dc[.]([sdx])$/.exec(operation)
 			if (real) {
 				const bytes = realData(args, real[1])
 				reserve(bytes.length)
-				statements.push({ kind: K.Bytes, bytes, at })
+				statements.push({ kind: K.Bytes, bytes, elementBytes: real[1] === 's' ? 4 : real[1] === 'd' ? 8 : 12, directive: real[1] === 's' ? '.float' : real[1] === 'd' ? '.double' : 'bytes', at })
 				return
 			}
 			const size = (

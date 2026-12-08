@@ -296,7 +296,8 @@ export class Parser {
 			}
 		}
 
-		const entry: DataEntry = { address: 0, bytes, directive: name, sourceLine: token.line, sourceFile: token.file ?? '', unit: this.currentUnit }
+		const byteLength = bytes.reduce<number>((total, item) => total + (typeof item === 'number' ? 1 : item.width), 0)
+		const entry: DataEntry = { address: 0, bytes, byteLength, directive: name, elementBytes: alignment ?? 1, sourceLine: token.line, sourceFile: token.file ?? '', unit: this.currentUnit }
 		this.items.push({ kind: ItemKind.Data, segment, align, labels, entry })
 	}
 

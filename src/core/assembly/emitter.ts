@@ -8,6 +8,8 @@ export interface SourceMapping {
 	address: number
 	byteLength: number
 	kind: MappingKind
+	elementBytes?: number
+	directive?: string
 	source: SourceLocation
 	/** Outermost invocation first; empty for bytes written directly in source. */
 	expansion: readonly ExpansionFrame[]
@@ -16,6 +18,8 @@ export interface SourceMapping {
 /** Shared by every byte of one instruction or one data statement. */
 export interface Provenance {
 	kind: MappingKind
+	elementBytes?: number
+	directive?: string
 	source: SourceLocation
 	expansion: readonly ExpansionFrame[]
 }

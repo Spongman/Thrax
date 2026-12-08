@@ -84,7 +84,7 @@ export class ImageProgram<Image extends ProgramImage = ProgramImage> implements 
 		this.symbols = { locals: new Map(), globals: this.labels }
 		this.data = (assembled?.sourceMappings ?? [])
 			.filter((mapping) => mapping.kind === 'data')
-			.map((mapping) => ({ address: mapping.address, bytes: imageBytes(assembled!, mapping.address, mapping.byteLength) }))
+			.map((mapping) => ({ address: mapping.address, bytes: imageBytes(assembled!, mapping.address, mapping.byteLength), elementBytes: mapping.elementBytes, directive: mapping.directive }))
 	}
 
 	image(): ProgramImage {

@@ -27,6 +27,10 @@ export interface ProgramImage {
 		address: number
 		byteLength: number
 		kind: 'instruction' | 'data'
+		/** Width of one declared data value, independent of directive spelling. */
+		elementBytes?: number
+		/** Data directive spelling, retained for inspection. */
+		directive?: string
 		source: SourceLocation
 	}[]
 }
@@ -202,7 +206,11 @@ export interface SymbolTables {
 export interface DataDeclaration {
 	address: number
 	bytes: ArrayLike<unknown>
+	/** Physical length when an initializer holds encoded values rather than individual bytes. */
+	byteLength?: number
 	directive?: string
+	/** Width of one value; absent when the assembler has no type information. */
+	elementBytes?: number
 }
 
 /** What the debugger and panels read of an assembled program. */

@@ -169,7 +169,7 @@ export function assemble(sources: AssemblySources, config: CpuConfiguration): { 
 					}
 					case '.blkw': case '.blkb': {
 						const unit = name === '.blkw' ? 2 : 1, count = args.length ? parse(args[0]) : { kind: ExprKind.Number, value: 1 } as Expr
-						statements.push({ kind: S.Fragment, size: ctx => ctx.value(count, true)! * unit, encode: (_ctx, size) => reservationBytes(size, 1, config.memoryBytes, 'Reservation exceeds memory'), provenance: 'data', at })
+						statements.push({ kind: S.Fragment, size: ctx => ctx.value(count, true)! * unit, elementBytes: unit, encode: (_ctx, size) => reservationBytes(size, 1, config.memoryBytes, 'Reservation exceeds memory'), provenance: 'data', at })
 						return
 					}
 					case '.flt2': case '.flt4': {
@@ -178,7 +178,7 @@ export function assemble(sources: AssemblySources, config: CpuConfiguration): { 
 							const parsed = dec.parseDecimal(arg, double)
 							if (!parsed) throw new AssemblyError(`'${arg}' is not a decimal floating literal`, at)
 							if (parsed.overflow) throw new AssemblyError(`${arg} is too large for a DEC floating value`, at)
-							statements.push({ kind: S.Bytes, bytes: Uint8Array.from(dec.toWords(parsed.raw, double).flatMap(w => [w & 255, w >>> 8])), at })
+							statements.push({ kind: S.Bytes, bytes: Uint8Array.from(dec.toWords(parsed.raw, double).flatMap(w => [w & 255, w >>> 8])), elementBytes: double ? 8 : 4, directive: name, at })
 						}
 						return
 					}

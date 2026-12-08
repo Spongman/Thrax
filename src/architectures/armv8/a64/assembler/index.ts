@@ -321,7 +321,7 @@ class Parser {
 		for (const slot of ordered) {
 			this.statements.push({ kind: Hook, run: (context) => { slot.address = context.dot }, at })
 			this.statements.push({
-				kind: Fragment, size: slot.size, provenance, at,
+				kind: Fragment, size: slot.size, elementBytes: slot.size, provenance, at,
 				encode: (hook) => littleEndian(BigInt.asUintN(slot.size * 8, contextOf(hook).value(slot.value)), slot.size),
 			})
 		}
@@ -399,7 +399,7 @@ class Parser {
 					if (name !== '.ascii') bytes.push(0)
 				}
 				if (tokens.length === 0) throw new AssemblyError(`${name} takes quoted strings`, at)
-				this.statements.push({ kind: Bytes, bytes: Uint8Array.from(bytes), at })
+				this.statements.push({ kind: Bytes, bytes: Uint8Array.from(bytes), directive: name, at })
 				return
 			}
 			case '.align': case '.p2align': case '.balign': {
@@ -418,7 +418,7 @@ class Parser {
 				const count = this.constant(length, at, 'The size')
 				const byte = fill?.length ? this.constant(fill, at, 'The fill') : 0
 				if (!Number.isSafeInteger(count) || count < 0 || count > 16 * 1024 * 1024) throw new AssemblyError(`Size ${count} is out of range`, at)
-				this.statements.push({ kind: Bytes, bytes: new Uint8Array(count).fill(byte & 0xFF), at })
+				this.statements.push({ kind: Bytes, bytes: new Uint8Array(count).fill(byte & 0xFF), directive: '.space', at })
 				return
 			}
 			case '.fill': {
@@ -428,7 +428,7 @@ class Parser {
 				const value = fill?.length ? BigInt(this.constant(fill, at, 'The value')) : 0n
 				if (!Number.isSafeInteger(count) || count < 0 || count * width > 16 * 1024 * 1024 || width < 0 || width > 8) throw new AssemblyError('Fill size out of range', at)
 				const element = littleEndian(BigInt.asUintN(Math.min(width, 4) * 8, value), width)
-				this.statements.push({ kind: Bytes, bytes: Uint8Array.from({ length: count * width }, (_, index) => element[index % width]), at })
+				this.statements.push({ kind: Bytes, bytes: Uint8Array.from({ length: count * width }, (_, index) => element[index % width]), elementBytes: width, at })
 				return
 			}
 			case '.equ': case '.set': {
@@ -481,7 +481,7 @@ class Parser {
 		const provenance: Provenance = { kind: 'data', source: location(at), expansion: line.expansion }
 		const bits = BigInt(size * 8)
 		this.statements.push({
-			kind: Fragment, size: size * values.length, provenance, at,
+			kind: Fragment, size: size * values.length, elementBytes: size, provenance, at,
 			encode: (hook) => {
 				const context = contextOf(hook)
 				return values.flatMap((value) => {
@@ -500,9 +500,9 @@ class Parser {
 	private realData(size: number, tokens: A64Token[], at: Position, line: LogicalLine) {
 		const values = this.values(tokens, at)
 		const format = size === 8 ? DOUBLE : SINGLE
-		const provenance: Provenance = { kind: 'data', source: location(at), expansion: line.expansion }
+		const provenance: Provenance = { kind: 'data', directive: size === 8 ? '.double' : '.float', source: location(at), expansion: line.expansion }
 		this.statements.push({
-			kind: Fragment, size: size * values.length, provenance, at,
+			kind: Fragment, size: size * values.length, elementBytes: size, provenance, at,
 			encode: (hook) => {
 				const context = contextOf(hook)
 				return values.flatMap((value) => littleEndian(numberToBits(value.real ?? Number(context.value(value)), format), size))

@@ -189,7 +189,7 @@ class Parser {
 			case 'text': {
 				const text = this.string(`.${name} expects a string in double quotes`)
 				const bytes = Uint8Array.from(text, (character) => character.charCodeAt(0))
-				out.push({ kind: Bytes, bytes: name === 'text' ? Uint8Array.from([...bytes, 0]) : bytes, at })
+				out.push({ kind: Bytes, bytes: name === 'text' ? Uint8Array.from([...bytes, 0]) : bytes, directive: name === 'text' ? '.asciiz' : '.ascii', at })
 				if (name === 'text') out.push({ kind: Align, boundary: { kind: 0, value: 4 }, at })
 				return
 			}
