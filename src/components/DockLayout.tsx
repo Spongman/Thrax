@@ -5,6 +5,7 @@ import 'dockview-react/dist/styles/dockview.css'
 import type { PanelContribution } from '../architectures/contracts'
 import { contributedPanelIds } from '../architectures/registry'
 import { visibleAddresses } from '../debug/session'
+import { symbolByteLength, symbolDataExtents } from '../core/symbolExtent'
 import { shownDocuments, useTHRAXStore, type SourceDocument } from '../store/thraxStore'
 import SourcePane from './SourcePane'
 import RegisterView from './RegisterView'
@@ -90,7 +91,10 @@ const RegistersPanel = () => {
 }
 
 const MemoryPanel = () => {
-	const { callStack, deleteMemoryByte, focusedMemory, hasMachine, hovered, insertMemoryByte, isRunning, memory, pc, setMemoryByte, sourceIndex, hover, target, targetProfile, targetVariant } = useTHRAXStore()
+	const { callStack, deleteMemoryByte, focusedMemory, hasMachine, hovered, insertMemoryByte, isRunning, memory, pc, programData, setMemoryByte, sourceIndex, hover, target, targetProfile, targetVariant } = useTHRAXStore()
+	const dataExtents = React.useMemo(() => symbolDataExtents(programData), [programData])
+	const hoveredSize = hovered.symbol !== null && hovered.address !== null
+		? symbolByteLength(hovered.address, dataExtents, sourceIndex, memory.wordBytes) : 1
 	const editable = !isRunning && hasMachine
 	// Mark the program counter only where the editor can highlight it too: once a
 	// program halts, the pc sits past the last instruction and belongs to neither.
@@ -111,6 +115,7 @@ const MemoryPanel = () => {
 				returnAddresses={returnAddresses}
 				focusAddress={focusedMemory?.address ?? null}
 				focusRequest={focusedMemory?.request ?? 0}
+				hoveredSize={hoveredSize}
 				onHoverAddress={(address) => hover({ address })}
 				hoveredAddress={hovered.address}
 				editable={editable}

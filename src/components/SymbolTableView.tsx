@@ -16,7 +16,7 @@ const COLUMNS = ['address', 'type', 'value'] as const
 const ALL_COLUMNS = { address: true, type: true, value: true }
 
 /** The directives whose value is text, so it is coloured as text. */
-const TEXT_DIRECTIVES = ['.ascii', '.asciiz']
+const TEXT_DIRECTIVES = ['.ascii', '.asciiz', '.asciz', '.ascic', '.string', 'text']
 
 /** One row of the table: a name, where it points, and who can see it. */
 export interface SymbolRow {

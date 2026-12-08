@@ -26,6 +26,8 @@ interface MemoryViewProps {
 	focusAddress: number | null
 	/** The address under the pointer anywhere in the workspace, lit here too. */
 	hoveredAddress?: number | null
+	/** Known size of a hovered symbol's value or first instruction; otherwise one byte. */
+	hoveredSize?: number
 	/**
 	 * Bumped each time a panel asks for an address, so asking for the one
 	 * already shown brings it back into view rather than doing nothing.
@@ -149,7 +151,7 @@ interface MemoryByte { address: number, value: number }
 interface MemoryGroup { start: number, bytes: MemoryByte[], zero: boolean, leadingZeros: number, value: number | null }
 interface MemoryRowData { address: number, groups: MemoryGroup[], bytes: MemoryByte[] }
 
-const MemoryRow = React.memo(function MemoryRow({ row, top, left, width, groupSize, showAscii, showIcons, hexDimming, hover, pc, returnAddresses, caret, pointed, flashed, changed, octal, characterSet }: {
+const MemoryRow = React.memo(function MemoryRow({ row, top, left, width, groupSize, showAscii, showIcons, hexDimming, hover, pc, returnAddresses, caret, pointed, pointedSize, flashed, changed, octal, characterSet }: {
 	row: MemoryRowData
 	top: number
 	left: number
@@ -165,6 +167,7 @@ const MemoryRow = React.memo(function MemoryRow({ row, top, left, width, groupSi
 	caret: Caret | null
 	/** The address under the pointer, wherever in the workspace it is being pointed at. */
 	pointed: number | null
+	pointedSize: number
 	/** The word a navigation landed on, lit until it fades. */
 	flashed: number | null
 	/** Words the last step moved, lit in the other colour. */
@@ -174,10 +177,11 @@ const MemoryRow = React.memo(function MemoryRow({ row, top, left, width, groupSi
 	characterSet?: CharacterSet
 }) {
 	const isHovered = (address: number) => hover !== null && address >= hover.start && address < hover.start + hover.size
+	const isPointed = (address: number) => pointed !== null && address >= pointed && address < pointed + pointedSize
 
 	return (
 		<div className="memory-row" style={{ top, left, width }}>
-			<span className={`memory-row-address${pointed !== null && pointed >= row.address && pointed < row.address + row.bytes.length ? ' address-hovered' : ''}`}>
+			<span className={`memory-row-address${pointed !== null && pointed < row.address + row.bytes.length && pointed + pointedSize > row.address ? ' address-hovered' : ''}`}>
 				<HexNumber text={octal ? octalAddress(row.address) : formatAddress(row.address)} />
 			</span>
 			<span className="memory-row-groups">
@@ -194,9 +198,11 @@ const MemoryRow = React.memo(function MemoryRow({ row, top, left, width, groupSi
 							group.start === pc ? 'current-instruction' : '',
 							returnAddresses.has(group.start) ? 'return-address' : '',
 							group.value !== null && returnAddresses.has(group.value) ? 'return-slot' : '',
-							// The address itself, or a word holding it: both are places
-							// the hovered address appears, so both light.
-							group.start === pointed || (group.value !== null && group.value === pointed) ? 'address-hovered' : '',
+							// Hex marks the exact bytes below. Octal digits span bytes,
+							// so mark intersecting groups; words holding the address
+							// remain highlighted in either radix.
+							(octal && pointed !== null && pointed < group.start + group.bytes.length && pointed + pointedSize > group.start)
+								|| (pointed !== 0 && group.value !== null && group.value === pointed) ? 'address-hovered' : '',
 							// Navigation wins where both apply: the click is the more
 							// recent thing, and one colour on a cell reads better than two.
 							group.start === flashed ? flashClass('navigation')
@@ -216,7 +222,7 @@ const MemoryRow = React.memo(function MemoryRow({ row, top, left, width, groupSi
 							// them: typing writes a nibble, so a nibble is what it points at.
 							const typing = caret !== null && caret.column === Column.HEX && caret.address === byte.address
 							return (
-								<span key={byteIndex} className={`memory-byte ${isHovered(byte.address) ? 'hovered' : ''}`} data-byte={byte.address}>
+								<span key={byteIndex} className={`memory-byte ${isHovered(byte.address) ? 'hovered' : ''} ${isPointed(byte.address) ? 'address-hovered' : ''}`} data-byte={byte.address}>
 									{[0, 1].map((half) => (
 										<span
 											key={half}
@@ -237,7 +243,7 @@ const MemoryRow = React.memo(function MemoryRow({ row, top, left, width, groupSi
 					{row.bytes.map((byte, byteIndex) => (
 						<span
 							key={byteIndex}
-							className={`memory-char ${isPrintable(characterOf(byte.value, characterSet)) ? '' : showIcons ? 'icon' : 'unprintable'} ${isHovered(byte.address) ? 'hovered' : ''} ${caret !== null && caret.column === Column.ASCII && caret.address === byte.address ? 'memory-caret' : ''}`}
+							className={`memory-char ${isPrintable(characterOf(byte.value, characterSet)) ? '' : showIcons ? 'icon' : 'unprintable'} ${isHovered(byte.address) ? 'hovered' : ''} ${isPointed(byte.address) ? 'address-hovered' : ''} ${caret !== null && caret.column === Column.ASCII && caret.address === byte.address ? 'memory-caret' : ''}`}
 							data-address={byte.address}
 							data-size={1}
 						>
@@ -250,7 +256,7 @@ const MemoryRow = React.memo(function MemoryRow({ row, top, left, width, groupSi
 	)
 })
 
-function MemoryView({ memory, sections: offered, disassembly, pc, returnAddresses, focusAddress, focusRequest = 0, editable = false, onEditByte, onInsertByte, onDeleteByte, onHoverAddress, hoveredAddress = null, radix = 16, characterSet }: MemoryViewProps) {
+function MemoryView({ memory, sections: offered, disassembly, pc, returnAddresses, focusAddress, focusRequest = 0, editable = false, onEditByte, onInsertByte, onDeleteByte, onHoverAddress, hoveredAddress = null, hoveredSize = 1, radix = 16, characterSet }: MemoryViewProps) {
 	const sections = offered.length > 0 ? offered : ANYWHERE
 	const textSection = sections[0]
 	// Remembered apart for octal and hexadecimal targets, so each starts in its own radix.
@@ -734,6 +740,7 @@ function MemoryView({ memory, sections: offered, disassembly, pc, returnAddresse
 								returnAddresses={returnAddresses}
 								hover={hover && hover.start >= row.address && hover.start < row.address + bytesPerRow ? hover : null}
 								pointed={hoveredAddress}
+								pointedSize={hoveredSize}
 								flashed={flashed !== null && flashed >= row.address && flashed < row.address + bytesPerRow ? flashed : null}
 								changed={changed}
 								octal={octal}

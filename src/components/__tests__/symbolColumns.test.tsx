@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { DataDeclaration as DataEntry, SymbolTables } from '../../architectures/contracts'
 import { WordMemory } from '../../architectures/mips/machine'
 import SymbolTableView, { symbolSite, type SymbolRow } from '../SymbolTableView'
+import { activateArchitecture } from '../../architectures/registry'
 
 /**
  * How a row is laid out and coloured: the address leads, the name reads as the
@@ -45,6 +46,25 @@ describe('a symbol row', () => {
 		expect(plain).toContain('Show the address column" aria-pressed="true"')
 		expect(plain).toContain('Show the type column" aria-pressed="true" disabled=""')
 		expect(plain).toContain('Show the value column" aria-pressed="true" disabled=""')
+	})
+
+	it('enables type and value columns for assembled SC/MP data', async () => {
+		const { definition } = await activateArchitecture('scmp'), services = definition.createServices()
+		try {
+			const code = '.text\nhalt\n.data\ncount: .word -2\ngreeting: .asciz "hi"'
+			const settings = definition.settings.defaults
+			const program = services.assemble({ files: [{ name: 'main.asm', code }], entries: ['main.asm'] }, settings)
+			expect(program.diagnostics).toEqual([])
+			const machine = services.createMachine(program, settings, { speed: null, historyLimit: 1 })
+			try {
+				const html = renderToStaticMarkup(<SymbolTableView symbols={program.symbols} data={program.data} memory={machine.inspectMemory()} />)
+				expect(html).toContain('Show the type column" aria-pressed="true">type</button>')
+				expect(html).toContain('Show the value column" aria-pressed="true">value</button>')
+				expect(html).toContain('<td class="symbol-type">.word</td>')
+				expect(html).toContain('<td class="symbol-value">-2</td>')
+				expect(html).toContain('<td class="symbol-value text">&quot;hi&quot;</td>')
+			} finally { machine.dispose() }
+		} finally { services.dispose() }
 	})
 })
 
