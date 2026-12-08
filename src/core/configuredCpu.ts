@@ -19,7 +19,8 @@ export interface CpuContext {
 	write(address: number, value: number, bytes?: number, littleEndian?: boolean): void
 	readWide(address: number, littleEndian?: boolean): bigint
 	writeWide(address: number, value: bigint, littleEndian?: boolean): void
-	call(target: number, returnAddress?: number): void
+	/** Exchange links return when target matches the saved continuation. */
+	call(target: number, returnAddress?: number, exchangeLink?: boolean): void
 	ret(target: number): void
 	halt(): void
 	output(text: string): void

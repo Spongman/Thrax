@@ -359,7 +359,8 @@ export class ConfiguredRuntime implements Machine, CpuContext {
 		for (let i = 0; i < 8; i++) this.put(address + (littleEndian ? i : 7 - i), Number(value >> BigInt(i * 8) & 255n))
 		if (this.observers.length) for (const observer of this.observers) observer.onMemoryWrite?.(address, 8, Number(value & 0xffffffffn))
 	}
-	call(target: number, returnAddress = this.pc) {
+	call(target: number, returnAddress = this.pc, exchangeLink = false) {
+		if (exchangeLink && this.callStack[this.callStack.length - 1]?.returnAddress === target) { this.ret(target); return }
 		this.history.frame(true)
 		this.callStack.push({ callAddress: this.instructionAddress, returnAddress, targetAddress: target })
 		this.pc = target
